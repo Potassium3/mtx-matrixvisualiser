@@ -1,11 +1,22 @@
-const width = window.innerWidth;
-const height = window.innerHeight;
+let width = window.innerWidth;
+let height = window.innerHeight;
+const canvas = document.getElementById("view-canvas");
+const context = canvas.getContext("2d");
 
 let sintable = [];
 for (let i=0; i<360; i++) {
     sintable.push(Math.sin(i*(3.14159*2)/360))
 }
 console.log(sintable);
+
+function resizeCanvas() {
+    width = window.innerWidth;
+    height = window.innerHeight;
+    const pixelRatio = window.devicePixelRatio || 1;
+    canvas.width = Math.round(width * pixelRatio);
+    canvas.height = Math.round(height * pixelRatio);
+    showAllFromControls();
+}
 
 function quicksin(x) {
     return sintable[Math.floor(mod(x, 360))]
@@ -32,7 +43,7 @@ function addvector(v, v2) {
 }
 
 function convert3D2D(x, y, z, rot, ele) {
-    let zvector = [0, quicksin(ele)]
+    let zvector = [0, -quicksin(ele)]
     let xvector = [quickcos(rot), quicksin(rot)*quickcos(ele)]
     let yvector = [-quicksin(rot), quickcos(rot)*quickcos(ele)]
     let projectedx = multiplyvector(xvector, x);
@@ -43,30 +54,59 @@ function convert3D2D(x, y, z, rot, ele) {
 }
 
 function drawPolygon(arr, rgb) {
-    let game = document.querySelector(".view");
-    let clipPath = ""
+    context.beginPath();
+    let i = 0;
     for (let item of arr) {
-        clipPath += `${item[0]+width/2}px ${item[1]+height/2}px,`
+        let coords = [
+            arr[i][0]+width/2, 
+            arr[i][1]+height/2
+        ]
+        if (i == 0) {
+            context.moveTo(coords[0], coords[1]);
+        } else {
+            context.lineTo(coords[0], coords[1]);
+        }
+        i++;
     }
-    clipPath = clipPath.slice(0, -1);
-    game.innerHTML += `<div style="clip-path: polygon(${clipPath}); background-color: rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]});"></div>`
+    context.closePath();
+    context.fillStyle = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+    context.fill();
 }
 
 function clearBlocks() {
-    let game = document.querySelector(".view");
-    game.innerHTML = "View";
+    context.clearRect(0, 0, width, height);
 }
 
 function show2DBlock(x, y, xw, yw, rgb) {
 
 }
 
-function show3DBlock(rot, ele, x, y, zin, xw, yw, zw, rgb) {
-    let z = -zin; // Flip z coordinate as it points downwards and should be up
+function show3DPoint(rot, ele, x, y, z, rgb) {
+    let point2D = convert3D2D(x, y, z, rot, ele);
+    let pointShape = [[-4, -4], [0, -5], [4, -4], [5, 0], [4, 4], [0, 5], [-4, 4], [-5, 0]]; // Square 6px wide
+    let polygon = [];
+    for (let pointShapePoint of pointShape) {
+        polygon.push(addvector(point2D, pointShapePoint));
+    }
+    drawPolygon(polygon, rgb);
+}
+
+function show3DBlock(rot, ele, x, y, z, xw, yw, zw, rgb) {
+    // Point (0D)
+    if (xw == 0 && yw == 0 && zw == 0) {
+        show3DPoint(rot, ele, x, y, z, rgb);
+    }
+
+    // Plane (2D), line (1D)
+    if (xw == 0 || yw == 0 || zw == 0) {
+        
+    }
+
+    // Block (3D)
 
     let xr = mod(rot, 360) < 180;
     let yr = mod(rot, 360) < 90 || mod(rot, 360) >= 270;
-    let zr = mod(ele, 360) >= 90 && mod(ele, 360) < 270;
+    let zr = mod(ele, 360) < 90 || mod(ele, 360) >= 270;
     if (mod(ele, 360) >= 180) {
         xr = !xr;
         yr = !yr;
@@ -127,9 +167,7 @@ function show3DBlocksOrder(blocks, rot, ele) {
     }
 }
 
-let xr=20, yr=30;
-
-function showAllFromControls(xr, yr) {
+function showAllFromControls() {
     clearBlocks();
     let blocks = [];
 
@@ -155,18 +193,22 @@ function showAllFromControls(xr, yr) {
     show3DBlocksOrder(blocks, xr, yr);
 
 
-    show3DBlock(xr, yr, 100, 100, 100, 4, 4, 4, [255, 45, 0]);
+    show3DBlock(xr, yr, 100, 100, 100, 0, 0, 0, [255, 45, 0]);
 }
 
-showAllFromControls(xr, yr);
+let xr=20, yr=30; // Global
+
+resizeCanvas();
+showAllFromControls();
 
 // Mouse movements
-
 let mouseDown = false;
 let initialX;
 let initialY;
 let currentX;
 let currentY;
+let initialXR;
+let initialYR;
 const dragAmplify = 0.4;
 
 function limitEle(ele) {
@@ -177,21 +219,19 @@ function moveMouse(e) {
     e = e || window.event;
     currentX = e.clientX;
     currentY = e.clientY;
-    let tempXR = xr-dragAmplify*(currentX - initialX);
-    let tempYR = yr-dragAmplify*(currentY - initialY);
-    tempYR = limitEle(tempYR);
+    xr = initialXR-dragAmplify*(currentX - initialX);
+    yr = initialYR-dragAmplify*(currentY - initialY);
+    yr = limitEle(yr);
     // Show transformation
-    showAllFromControls(tempXR, tempYR);
+    showAllFromControls();
 }
 
 function upMouse(e) {
     e = e || window.event;
     document.onpointermove = null;
     document.onpointerup = null;
-    xr -= dragAmplify*(currentX - initialX);
-    yr -= dragAmplify*(currentY - initialY);
     yr = limitEle(yr);
-    showAllFromControls(xr, yr);
+    showAllFromControls();
 }
 
 document.querySelector(".view").addEventListener("pointerdown", function(e) {
@@ -200,6 +240,10 @@ document.querySelector(".view").addEventListener("pointerdown", function(e) {
     initialY = e.clientY;
     currentX = initialX;
     currentY = initialY;
+    initialXR = xr;
+    initialYR = yr;
     document.onpointermove = moveMouse;
     document.onpointerup = upMouse;
 })
+
+canvas.addEventListener("resize", resizeCanvas);
