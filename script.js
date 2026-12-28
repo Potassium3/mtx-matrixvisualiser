@@ -5,7 +5,7 @@ const context = canvas.getContext("2d");
 
 let sintable = [];
 for (let i=0; i<360; i++) {
-    sintable.push(Math.sin(i*(3.14159*2)/360))
+    sintable.push(Math.sin(i*(3.1416*2)/360))
 }
 console.log(sintable);
 
@@ -26,6 +26,10 @@ function quickcos(x) {
     return sintable[Math.floor(mod((x+90), 360))]
 }
 
+function quickatan(x) {
+    return Math.atan(x)/(2*3.1416)*360;
+}
+
 function mod(x, n) {
     if (x<0) {
         return n-((-x)%n); // Copes with negative numbers
@@ -40,6 +44,10 @@ function multiplyvector(v, m) {
 
 function addvector(v, v2) {
     return [v[0]+v2[0], v[1]+v2[1]]
+}
+
+function subtractvector(v, v2) {
+    return [v[0]-v2[0], v[1]-v2[1]]
 }
 
 function convert3D2D(x, y, z, rot, ele) {
@@ -58,8 +66,8 @@ function drawPolygon(arr, rgb) {
     let i = 0;
     for (let item of arr) {
         let coords = [
-            arr[i][0]+width/2, 
-            arr[i][1]+height/2
+            item[0]+width/2, 
+            item[1]+height/2
         ]
         if (i == 0) {
             context.moveTo(coords[0], coords[1]);
@@ -91,18 +99,37 @@ function show3DPoint(rot, ele, x, y, z, rgb) {
     drawPolygon(polygon, rgb);
 }
 
+function show3DLine(rot, ele, x, y, z, xw, yw, zw, rgb) {
+    let point1 = convert3D2D(x, y, z, rot, ele);
+    let point2 = convert3D2D(x+xw, y+yw, z+zw, rot, ele);
+    show3DPoint(rot, ele, x, y, z, rgb);
+    show3DPoint(rot, ele, x+xw, y+yw, z+zw, rgb);
+
+    let vector2D = subtractvector(point2, point1); // Vector of 2D line
+    let angle2D = quickatan(vector2D[1]/vector2D[0]); // Gradient
+    const thicknessScalar = 2;
+    let thicknessVector = [thicknessScalar*quickcos(angle2D+90), thicknessScalar*quicksin(angle2D+90)]
+
+    let polygon = [point1, addvector(point1, thicknessVector), addvector(point2, thicknessVector), point2];
+    console.log(polygon);
+    drawPolygon(polygon, rgb);
+}
+
 function show3DBlock(rot, ele, x, y, z, xw, yw, zw, rgb) {
     // Point (0D)
     if (xw == 0 && yw == 0 && zw == 0) {
         show3DPoint(rot, ele, x, y, z, rgb);
+        return;
     }
 
-    // Plane (2D), line (1D)
-    if (xw == 0 || yw == 0 || zw == 0) {
-        
+    // Line (1D)
+    if ((xw == 0 && yw == 0) || (xw == 0 && zw == 0) || (yw == 0 && zw == 0)) {
+        // Line (1D)
+        show3DLine(rot, ele, x, y, z, xw, yw, zw, rgb);
+        return;
     }
 
-    // Block (3D)
+    // Block (3D) (2D plane drawn as block)
 
     let xr = mod(rot, 360) < 180;
     let yr = mod(rot, 360) < 90 || mod(rot, 360) >= 270;
@@ -175,18 +202,18 @@ function showAllFromControls() {
     blocks = [
         {
             x: 0, y: 0, z: 0,
-            xw: 10, yw: 10, zw: 300,
-            bg: [200, 200, 200],
+            xw: 0, yw: 0, zw: 300,
+            bg: [20, 80, 255],
         },
         {
-            x: 10, y: 0, z: 0,
-            xw: 290, yw: 10, zw: 10,
-            bg: [200, 200, 200],
+            x: 0, y: 0, z: 0,
+            xw: 300, yw: 0, zw: 0,
+            bg: [255, 20, 20],
         },
         {
-            x: 0, y: 10, z: 0,
-            xw: 10, yw: 290, zw: 10,
-            bg: [200, 200, 200],
+            x: 0, y: 0, z: 0,
+            xw: 0, yw: 300, zw: 0,
+            bg: [0, 220, 20],
         }
     ]
 
