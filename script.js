@@ -7,7 +7,6 @@ let sintable = [];
 for (let i=0; i<360; i++) {
     sintable.push(Math.sin(i*(3.1416*2)/360))
 }
-console.log(sintable);
 
 function resizeCanvas() {
     width = window.innerWidth;
@@ -26,8 +25,11 @@ function quickcos(x) {
     return sintable[Math.floor(mod((x+90), 360))]
 }
 
-function quickatan(x) {
-    return Math.atan(x)/(2*3.1416)*360;
+function quickatan(y, x) {
+    if (x == 0) {
+        return 90;
+    }
+    return Math.atan(y/x)/(2*3.1416)*360;
 }
 
 function mod(x, n) {
@@ -51,9 +53,9 @@ function subtractvector(v, v2) {
 }
 
 function convert3D2D(x, y, z, rot, ele) {
-    let zvector = [0, -quicksin(ele)]
-    let xvector = [quickcos(rot), quicksin(rot)*quickcos(ele)]
-    let yvector = [-quicksin(rot), quickcos(rot)*quickcos(ele)]
+    let zvector = [0, -quicksin(ele)];
+    let xvector = [-quicksin(rot), quickcos(rot)*quickcos(ele)];
+    let yvector = [quickcos(rot), quicksin(rot)*quickcos(ele)];
     let projectedx = multiplyvector(xvector, x);
     let projectedy = multiplyvector(yvector, y);
     let projectedz = multiplyvector(zvector, z);
@@ -81,6 +83,17 @@ function drawPolygon(arr, rgb) {
     context.fill();
 }
 
+function drawText(pos, txt) {
+    context.font = "20px Arial";
+    context.fillStyle = "black";
+    const adjustTransform = [6, 7]; // Visual adjustment to text around point
+    context.fillText(
+        txt,
+        pos[0]+adjustTransform[0]+width/2,
+        pos[1]+adjustTransform[1]+height/2
+    );
+}
+
 function clearBlocks() {
     context.clearRect(0, 0, width, height);
 }
@@ -89,41 +102,44 @@ function show2DBlock(x, y, xw, yw, rgb) {
 
 }
 
-function show3DPoint(rot, ele, x, y, z, rgb) {
+function show3DPoint(rot, ele, x, y, z, rgb, txt) {
     let point2D = convert3D2D(x, y, z, rot, ele);
-    let pointShape = [[-4, -4], [0, -5], [4, -4], [5, 0], [4, 4], [0, 5], [-4, 4], [-5, 0]]; // Square 6px wide
+    let pointShape = [[-4, -4], [4, -4], [4, 4], [-4, 4]]; // Square
     let polygon = [];
     for (let pointShapePoint of pointShape) {
         polygon.push(addvector(point2D, pointShapePoint));
     }
     drawPolygon(polygon, rgb);
+    drawText(point2D, txt);
 }
 
 function show3DLine(rot, ele, x, y, z, xw, yw, zw, rgb) {
     let point1 = convert3D2D(x, y, z, rot, ele);
     let point2 = convert3D2D(x+xw, y+yw, z+zw, rot, ele);
-    show3DPoint(rot, ele, x, y, z, rgb);
-    show3DPoint(rot, ele, x+xw, y+yw, z+zw, rgb);
 
     let vector2D = subtractvector(point2, point1); // Vector of 2D line
-    let angle2D = quickatan(vector2D[1]/vector2D[0]); // Gradient
+    let angle2D = quickatan(vector2D[1], vector2D[0]); // Gradient
     const thicknessScalar = 2;
     let thicknessVector = [thicknessScalar*quickcos(angle2D+90), thicknessScalar*quicksin(angle2D+90)]
 
-    let polygon = [point1, addvector(point1, thicknessVector), addvector(point2, thicknessVector), point2];
-    console.log(polygon);
+    let polygon = [
+        subtractvector(point1, thicknessVector),
+        addvector(point1, thicknessVector),
+        addvector(point2, thicknessVector),
+        subtractvector(point2, thicknessVector)
+    ]
     drawPolygon(polygon, rgb);
 }
 
-function show3DBlock(rot, ele, x, y, z, xw, yw, zw, rgb) {
+function show3DBlock(rot, ele, x, y, z, xw, yw, zw, rgb, txt, render) {
     // Point (0D)
     if (xw == 0 && yw == 0 && zw == 0) {
-        show3DPoint(rot, ele, x, y, z, rgb);
+        show3DPoint(rot, ele, x, y, z, rgb, txt);
         return;
     }
 
     // Line (1D)
-    if ((xw == 0 && yw == 0) || (xw == 0 && zw == 0) || (yw == 0 && zw == 0)) {
+    if ((xw == 0 && yw == 0) || (xw == 0 && zw == 0) || (yw == 0 && zw == 0) || render == "line") {
         // Line (1D)
         show3DLine(rot, ele, x, y, z, xw, yw, zw, rgb);
         return;
@@ -188,39 +204,171 @@ function show3DBlock(rot, ele, x, y, z, xw, yw, zw, rgb) {
     }
 }
 
+function transformPoint(point) {
+    let matrix = [
+        [-1, 0, 0],
+        [0, 1, 0],
+        [0, 0, 1]
+    ]
+
+    return [
+        point[0]*matrix[0][0] + point[1]*matrix[0][1] + point[2]*matrix[0][2],
+        point[0]*matrix[1][0] + point[1]*matrix[1][1] + point[2]*matrix[1][2],
+        point[0]*matrix[2][0] + point[1]*matrix[2][1] + point[2]*matrix[2][2],
+    ]
+}
+
+function transformLine(line) {
+    let start = [line.x, line.y, line.z];
+    let end = [line.x+line.xw, line.y+line.yw, line.z+line.zw];
+    start = transformPoint(start);
+    end = transformPoint(end);
+    let newLine = {};
+    newLine.x = start[0]; newLine.y = start[1]; newLine.z = start[2];
+    newLine.xw = end[0]-start[0]; newLine.yw = end[1]-start[1]; newLine.zw = end[2]-start[2];
+    newLine.render = "line";
+    return newLine;
+}
+
 function show3DBlocksOrder(blocks, rot, ele) {
+    let comparator;
+
     for (let block of blocks) {
-        show3DBlock(rot, ele, block.x, block.y, block.z, block.xw, block.yw, block.zw, block.bg);
+        let label = block.txt ? block.txt : "";
+        show3DBlock(rot, ele, block.x, block.y, block.z, block.xw, block.yw, block.zw, block.bg, label, block.render);
     }
 }
 
 function showAllFromControls() {
     clearBlocks();
-    let blocks = [];
+    const unitCubeColor = [100, 100, 100];
+    let unitCube = [
+        // Unit cube:
+        // * 3 lines from origin
+        {
+            x: 0, y: 0, z: 0,
+            xw: 0, yw: 100, zw: 0,
+            bg: unitCubeColor,
+            render: "line",
+        },
+        {
+            x: 0, y: 0, z: 0,
+            xw: 100, yw: 0, zw: 0,
+            bg: unitCubeColor,
+            render: "line",
+        },
+        {
+            x: 0, y: 0, z: 0,
+            xw: 0, yw: 0, zw: 100,
+            bg: unitCubeColor,
+            render: "line",
+        },
+        // * 6 lines from each unit position vector
+        {
+            x: 100, y: 0, z: 0,
+            xw: 0, yw: 100, zw: 0,
+            bg: unitCubeColor,
+            render: "line",
+        },
+        {
+            x: 100, y: 0, z: 0,
+            xw: 0, yw: 0, zw: 100,
+            bg: unitCubeColor,
+            render: "line",
+        },
+        {
+            x: 0, y: 0, z: 100,
+            xw: 100, yw: 0, zw: 0,
+            bg: unitCubeColor,
+            render: "line",
+        },
+        {
+            x: 0, y: 0, z: 100,
+            xw: 0, yw: 100, zw: 0,
+            bg: unitCubeColor,
+            render: "line",
+        },
+        {
+            x: 0, y: 100, z: 0,
+            xw: 0, yw: 0, zw: 100,
+            bg: unitCubeColor,
+            render: "line",
+        },
+        {
+            x: 0, y: 100, z: 0,
+            xw: 100, yw: 0, zw: 0,
+            bg: unitCubeColor,
+            render: "line",
+        },
+        // * 3 lines from the position vector of the sum of all unit vectors
+        {
+            x: 100, y: 0, z: 100,
+            xw: 0, yw: 100, zw: 0,
+            bg: unitCubeColor,
+            render: "line",
+        },
+        {
+            x: 100, y: 100, z: 0,
+            xw: 0, yw: 0, zw: 100,
+            bg: unitCubeColor,
+            render: "line",
+        },
+        {
+            x: 0, y: 100, z: 100,
+            xw: 100, yw: 0, zw: 0,
+            bg: unitCubeColor,
+            render: "line",
+        },
+    ]
 
-    // Axis elements
-    blocks = [
+    let blocks = [
+        // Axis lines
         {
             x: 0, y: 0, z: 0,
             xw: 0, yw: 0, zw: 300,
             bg: [20, 80, 255],
+            render: "line",
         },
         {
             x: 0, y: 0, z: 0,
             xw: 300, yw: 0, zw: 0,
             bg: [255, 20, 20],
+            render: "line",
         },
         {
             x: 0, y: 0, z: 0,
             xw: 0, yw: 300, zw: 0,
             bg: [0, 220, 20],
-        }
+            render: "line",
+        },
+        // Axis labels
+        {
+            x: 0, y: 0, z: 300,
+            xw: 0, yw: 0, zw: 0,
+            bg: [20, 80, 255],
+            txt: "Z",
+        },
+        {
+            x: 300, y: 0, z: 0,
+            xw: 0, yw: 0, zw: 0,
+            bg: [255, 20, 20],
+            txt: "X",
+        },
+        {
+            x: 0, y: 300, z: 0,
+            xw: 0, yw: 0, zw: 0,
+            bg: [0, 220, 20],
+            txt: "Y",
+        },
     ]
+    for (let line of unitCube) {
+        blocks.push(line); // Normal line
 
+        let newLine = transformLine(line);
+        newLine.bg = [0, 0, 0];
+        blocks.push(newLine); // Transformed line
+    }
     show3DBlocksOrder(blocks, xr, yr);
-
-
-    show3DBlock(xr, yr, 100, 100, 100, 0, 0, 0, [255, 45, 0]);
 }
 
 let xr=20, yr=30; // Global
@@ -239,7 +387,7 @@ let initialYR;
 const dragAmplify = 0.4;
 
 function limitEle(ele) {
-    return Math.min(170, Math.max(10, ele));
+    return Math.min(180, Math.max(0, ele));
 }
 
 function moveMouse(e) {
@@ -274,3 +422,20 @@ document.querySelector(".view").addEventListener("pointerdown", function(e) {
 })
 
 canvas.addEventListener("resize", resizeCanvas);
+
+// Buttons
+document.getElementById("button-2").addEventListener("click", function () {
+    xr = 270;
+    yr = 0;
+    showAllFromControls();
+});
+document.getElementById("button-3").addEventListener("click", function () {
+    xr = 330;
+    yr = 70;
+    showAllFromControls();
+});
+document.getElementById("button-iso").addEventListener("click", function () {
+    xr = 315;
+    yr = 55;
+    showAllFromControls();
+});

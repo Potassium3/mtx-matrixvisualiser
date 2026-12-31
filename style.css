@@ -51,6 +51,7 @@ section.view>canvas {
     left: 0;
     width: 100%;
     height: 100%;
+    cursor: grab;
 }
 
 section.controls {
@@ -64,4 +65,32 @@ section.controls {
     background-color: white;
     border-top-left-radius: 10px;
     box-shadow: 0 0 10px #00000044;
+}
+
+section.buttons {
+    padding: 0;
+    display: flex;
+    gap: 5px;
+    justify-content: right;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: fit-content;
+    user-select: none;
+}
+
+button {
+    background-color: white;
+    border-radius: 999px;
+    box-shadow: 0 0 10px #00000044;
+    border: none;
+    height: 40px;
+    min-width: 40px;
+    padding: 5px 10px;
+    margin: 10px;
+    cursor: pointer;
+    font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+    font-size: 14pt;
+    font-weight: normal;
 }
