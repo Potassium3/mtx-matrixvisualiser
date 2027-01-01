@@ -206,15 +206,16 @@ function show3DBlock(rot, ele, x, y, z, xw, yw, zw, rgb, txt, render) {
 
 function transformPoint(point) {
     let matrix = [
-        [-1, 0, 0],
-        [0, 1, 0],
-        [0, 0, 1]
+        [document.getElementById("m00").value, document.getElementById("m01").value, document.getElementById("m02").value],
+        [document.getElementById("m10").value, document.getElementById("m11").value, document.getElementById("m12").value],
+        [document.getElementById("m20").value, document.getElementById("m21").value, document.getElementById("m22").value]
     ]
+    let morph = document.getElementById("morph").value;
 
     return [
-        point[0]*matrix[0][0] + point[1]*matrix[0][1] + point[2]*matrix[0][2],
-        point[0]*matrix[1][0] + point[1]*matrix[1][1] + point[2]*matrix[1][2],
-        point[0]*matrix[2][0] + point[1]*matrix[2][1] + point[2]*matrix[2][2],
+        (point[0]*matrix[0][0] + point[1]*matrix[1][0] + point[2]*matrix[2][0])*morph + point[0]*(1-morph),
+        (point[0]*matrix[0][1] + point[1]*matrix[1][1] + point[2]*matrix[2][1])*morph + point[1]*(1-morph),
+        (point[0]*matrix[0][2] + point[1]*matrix[1][2] + point[2]*matrix[2][2])*morph + point[2]*(1-morph),
     ]
 }
 
@@ -240,6 +241,17 @@ function show3DBlocksOrder(blocks, rot, ele) {
 }
 
 function showAllFromControls() {
+    if (yr == 0) { // 2D
+        const non2D = ["02", "12", "22", "21", "20"];
+        for (let non of non2D) {
+            document.getElementById(`m${non}`).style.color = "#dddddd";
+        }
+    } else { // 3D
+        const non2D = ["02", "12", "22", "21", "20"];
+        for (let non of non2D) {
+            document.getElementById(`m${non}`).style.color = "#000000";
+        }
+    }
     clearBlocks();
     const unitCubeColor = [100, 100, 100];
     let unitCube = [
@@ -387,7 +399,7 @@ let initialYR;
 const dragAmplify = 0.4;
 
 function limitEle(ele) {
-    return Math.min(180, Math.max(0, ele));
+    return Math.min(90, Math.max(0, ele));
 }
 
 function moveMouse(e) {
@@ -439,3 +451,11 @@ document.getElementById("button-iso").addEventListener("click", function () {
     yr = 55;
     showAllFromControls();
 });
+
+document.querySelectorAll(".matrix *").forEach(function(elem) {
+    elem.addEventListener("input", function () {
+        showAllFromControls();
+    })
+})
+
+document.getElementById("morph").addEventListener("input", showAllFromControls);

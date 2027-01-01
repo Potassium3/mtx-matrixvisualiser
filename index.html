@@ -13,6 +13,24 @@
     </section>
     <section class="controls">
         Matrix input
+        <div class="matrix">
+            <div>
+                <input id="m00" type="number" value="1">
+                <input id="m01" type="number" value="0">
+                <input id="m02" type="number" value="0">
+            </div>
+            <div>
+                <input id="m10" type="number" value="0">
+                <input id="m11" type="number" value="1">
+                <input id="m12" type="number" value="0">
+            </div>
+            <div>
+                <input id="m20" type="number" value="0">
+                <input id="m21" type="number" value="0">
+                <input id="m22" type="number" value="1">
+            </div>
+        </div>
+        <p>Linear Morph<input id="morph" type="range" min="0" max="1" step="0.01" value="1"></p>
         <p id="errors"></p>
     </section>
     <section class="buttons">
