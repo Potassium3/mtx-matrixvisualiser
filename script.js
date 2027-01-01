@@ -243,10 +243,19 @@ function show3DBlocksOrder(blocks, rot, ele) {
 function showAllFromControls() {
     if (yr == 0) { // 2D
         const non2D = ["02", "12", "22", "21", "20"];
+        const vals = [0, 0, 1, 0, 0];
+        document.getElementById("error").innerText = "";
+        let i=0;
         for (let non of non2D) {
-            document.getElementById(`m${non}`).style.color = "#dddddd";
+            let elem = document.getElementById(`m${non}`);
+            elem.style.color = "#dddddd";
+            if (elem.value != vals[i]) {
+                document.getElementById("error").innerText = "3x3 matrix not allowed in 2D mode";
+            }
+            i++;
         }
     } else { // 3D
+        document.getElementById("error").innerText = "";
         const non2D = ["02", "12", "22", "21", "20"];
         for (let non of non2D) {
             document.getElementById(`m${non}`).style.color = "#000000";
